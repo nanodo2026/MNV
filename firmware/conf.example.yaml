@@ -1,0 +1,3 @@
+# Example board config. Copy to conf.yaml on the board and fill in real values.
+# signalingKey is the Ayame signaling key for your deployment; never commit a real key.
+signalingKey: "REPLACE_WITH_YOUR_SIGNALING_KEY"
