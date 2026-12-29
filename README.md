@@ -48,3 +48,9 @@ Release One 筹备中（2026-12-16）：技能冷启动测试进行中；产品�
 ## 许可证
 
 Apache-2.0，见 [`LICENSE`](LICENSE)。商标 "nanodo"、"MNV" 不在许可证范围内。
+
+## System block diagram
+
+![MNV system block diagram (English)](docs/MNV-system-diagram-v96-en.png)
+
+[中文版系统框图](docs/MNV-system-diagram-v96.png)
