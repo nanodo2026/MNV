@@ -274,3 +274,53 @@ MNV 固件只暴露一份固定的函数清单。你用参数调用函数，设�
 
 ---
 MNV 文档二 SKILL · v19（2026-12-20；v19 按用户审阅改版：通信段重写——nanodo 四个通道（MQTT、WebRTC、device link、SSH 开发专用），配网≠配对；两个编号（Product Serial Number 保密认领凭证、UUID/nanodo ID，盒内卡片为主、开机 OLED 显示为 backup，用户告诉 Muse 即完成认领）；配对走电脑先配好再导入（第一批用户），函数清单新增 pairing.import/pairing.status；删去 v18 通信段错误表述。板端/后端分工不变：运动、表头、水龙头、炉子由板上 CPU 检测触发，数人头、认进门的人、找松鼠由后端判断）
+
+---
+
+## Update 2026-12-30 — duty, alarm clips, long video, watchdog
+
+Firmware `nd-v26bx-muse-20261230-32` (-32) with the `nd-watchdog.sh` supervisor.
+These rules are mandatory; they come from real failures on 2026-12-30.
+
+### The board must never die
+
+The watchdog restarts the main firmware automatically if it dies or is
+OOM-killed (kill-test verified: back in ~16 seconds). The user never has to be
+on site to recover the board. If the device is briefly offline, wait for it to
+come back before asking the user to touch anything.
+
+### On duty = do nothing else
+
+While duty (motion sentry) is armed, the camera angle is fixed and detection
+runs on the RTSP substream only. Do not move PTZ, run diagnostics, install
+anything, or fetch files while duty is on — fetching while on duty stalls for
+minutes. Any other action requires turning duty OFF first, doing the action,
+then turning duty back ON. Watching realtime video cancels duty mode: Connect
+turns duty off first, then connects.
+
+### Short alarm clip — one fixed flow, never varied
+
+Motion clips are substream-only (640x360), 5 seconds, capped at 256 KiB.
+On a trigger notification:
+
+1. Turn duty OFF (disarm).
+2. Fetch the clip (chunked reads, spliced). Fetch the clip, not the keyframe.
+3. Turn duty back ON (arm, RTSP, threshold 3%).
+4. Study frames across the whole clip and judge whether a person entered.
+5. Email the owner only if a person entered, conclusion first, one email per
+   event. No person, no email. Manual recordings never alarm.
+
+### Long video — Google Drive, strictly sequential
+
+Record fully first, then upload to the user's Google Drive, then download,
+verify size/checksum, and analyze frames. **Never record and upload in
+parallel. Never run parallel work on the board** — its memory is small; one
+thing at a time. While saving or uploading a file, do not record. Parallel
+record + upload killed the board on 2026-12-30; that is why this rule exists.
+
+### New commands in this release
+
+- `ptz.set` — official PTZ control for ONVIF/RTSP cameras (duty OFF first).
+- `duty_off` — combo used by Connect: duty off, then WebRTC.
+- Permanent RTSP motion detection; pause-for-fetch after a trigger;
+  `system.run` hard timeout.
